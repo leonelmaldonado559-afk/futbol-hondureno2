@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fútbol Hondureño · Temporada 1</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050b07;font-family:system-ui,Arial,sans-serif;color:#fff;overflow:hidden;touch-action:none;user-select:none}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto;overflow:hidden}
+.pantalla{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:radial-gradient(circle at top,#14532d,#03150a 70%);overflow-y:auto}
+.pantalla.activa{display:flex}
+h1{font-size:24px;margin:0;text-align:center;text-shadow:0 3px 0 #000}
+h2{margin:0}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:14px;width:100%;max-width:380px;text-align:center}
+button{width:100%;max-width:320px;padding:14px;border:0;border-radius:12px;background:linear-gradient(#22c55e,#15803d);color:#fff;font-size:18px;font-weight:700;box-shadow:0 4px 0 #064e24;cursor:pointer}
+button.sec{background:linear-gradient(#64748b,#334155);box-shadow:0 4px 0 #1e293b}
+input,select{width:100%;max-width:320px;padding:12px;border-radius:10px;border:0;font-size:16px}
+label{width:100%;max-width:320px;display:flex;justify-content:space-between;align-items:center;font-size:16px}
+input[type=color]{width:70px;height:40px;padding:2px}
+.camisa{width:90px;height:90px;border-radius:16px 16px 6px 6px;border:3px solid #fff;margin:auto}
+.lista{width:100%;max-width:380px;display:flex;flex-direction:column;gap:6px}
+.partido{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;background:rgba(0,0,0,.35);padding:9px;border-radius:10px;font-size:14px}
+.partido span:last-child{text-align:right}
+.partido b{background:#000;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.partido.yo{background:rgba(250,204,21,.25);border:1px solid #facc15}
+#juego.activa{display:block;padding:0;background:#000;overflow:hidden}
+#gl{position:absolute;inset:0}
+#hud{position:absolute;inset:0;pointer-events:none}
+#marcador{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(rgba(0,0,0,.75),transparent);font-weight:800;font-size:14px}
+#marcador span{max-width:38%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#marcador .sc{font-size:24px;background:#000a;padding:2px 12px;border-radius:8px;text-align:center}
+#banner{position:absolute;top:35%;left:0;right:0;text-align:center;font-size:40px;font-weight:900;text-shadow:0 4px 0 #000;opacity:0;transition:opacity .3s}
+#joy{position:absolute;left:20px;bottom:30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.4);pointer-events:auto}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.6)}
+.bt{position:absolute;width:84px;height:84px;max-width:none;border-radius:50%;padding:0;font-size:15px;pointer-events:auto}
+#bTiro{bottom:40px;right:20px}
+#bPase{bottom:150px;right:36px;width:68px;height:68px;font-size:13px}
+#btnSalir{position:absolute;top:58px;right:12px;width:auto;max-width:none;padding:6px 12px;font-size:13px;pointer-events:auto}
+#modal{position:absolute;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#modal.activa{display:flex}
+#modal .card{display:flex;flex-direction:column;gap:12px;align-items:center}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+
+  <div id="menu" class="pantalla activa">
+    <h1>⚽ FÚTBOL HONDUREÑO</h1>
+    <div class="card">Temporada <b id="temp">1</b></div>
+    <div id="menuInfo" class="card"></div>
+    <button id="btnCrear">Crear club</button>
+    <button id="btnContinuar">Continuar carrera</button>
+    <button class="sec" id="btnReset">Borrar partida</button>
+    <p style="font-size:12px;opacity:.6;text-align:center">Versión 1 · 5ª División → Liga Nacional</p>
+  </div>
+
+  <div id="crear" class="pantalla">
+    <h2>Crea tu club</h2>
+    <input id="nombre" maxlength="24" placeholder="Nombre del club">
+    <label>Color principal <input type="color" id="c1" value="#1d4ed8"></label>
+    <label>Color secundario <input type="color" id="c2" value="#ffffff"></label>
+    <label>Diseño de camiseta
+      <select id="estilo">
+        <option value="solido">Sólido</option>
+        <option value="franjas">Franjas</option>
+        <option value="bandas">Bandas</option>
+      </select>
+    </label>
+    <div class="card"><div class="camisa" id="prev"></div><p>Empiezas en <b>5ª División</b></p></div>
+    <button id="btnGuardar">Empezar carrera</button>
+    <button class="sec" id="btnAtras">Volver</button>
+  </div>
+
+  <div id="torneo" class="pantalla">
+    <h2 id="tDiv"></h2>
+    <h3 id="tRonda" style="color:#facc15;margin:0"></h3>
+    <div id="tLista" class="lista"></div>
+    <button id="btnJugar">⚽ Jugar mi partido</button>
+    <button class="sec" id="btnMenu">Menú principal</button>
+  </div>
+
+  <div id="juego" class="pantalla">
+    <div id="hud">
+      <div id="marcador">
+        <span id="mLocal"></span>
+        <div><div class="sc" id="mSc">0 - 0</div><div id="mMin" style="font-size:12px;text-align:center">0'</div></div>
+        <span id="mVis" style="text-align:right"></span>
+      </div>
+      <button class="sec" id="btnSalir">Salir</button>
+      <div id="banner"></div>
+      <div id="joy"><div id="knob"></div></div>
+      <button class="bt" id="bPase">PASE</button>
+      <button class="bt" id="bTiro">TIRO</button>
+    </div>
+  </div>
+
+  <div id="modal"><div class="card"><h2 id="mTit"></h2><p id="mTxt"></p><button id="mBtn">Continuar</button></div></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= DATOS ================= */
+const DIVS=["5ª División","4ª División","3ª División","2ª División","Liga Nacional"];
+const RANGOS=[[34,44],[42,52],[50,60],[58,68],[70,84]];
+// Lista orientativa de la Liga Nacional (verifica la temporada actual). Colores aproximados.
+const LIGA=[
+ {n:"CD Olimpia",c1:"#ffffff",c2:"#1d4ed8",f:84},
+ {n:"CD Motagua",c1:"#1d4ed8",c2:"#ffffff",f:83},
+ {n:"Real CD España",c1:"#dc2626",c2:"#ffffff",f:80},
+ {n:"CD Marathón",c1:"#15803d",c2:"#ffffff",f:81},
+ {n:"CD Platense",c1:"#1e3a8a",c2:"#ffffff",f:76},
+ {n:"CD Honduras Progreso",c1:"#0ea5e9",c2:"#ffffff",f:72},
+ {n:"CD Vida",c1:"#0c4a6e",c2:"#facc15",f:73},
+ {n:"Real CD Victoria",c1:"#ffffff",c2:"#7f1d1d",f:70},
+ {n:"Real CD Sociedad",c1:"#facc15",c2:"#166534",f:71},
+ {n:"CD Génesis",c1:"#7c3aed",c2:"#ffffff",f:70},
+ {n:"CD Lobos UPNFM",c1:"#f97316",c2:"#111827",f:71},
+ {n:"CD Juticalpa",c1:"#16a34a",c2:"#ffffff",f:69}
+];
+const PUEBLOS=["Danlí","Choluteca","Comayagua","Siguatepeque","Santa Rosa","Olanchito","Tela","Choloma","Yoro","Catacamas","Gracias","Ocotepeque","Nacaome","Marcala","Trujillo","Tocoa","Santa Bárbara","Talanga","Lepaera","Jesús de Otoro","La Lima","El Progreso","Ojojona","Cedros"];
+const PREF=["CD","Atlético","Unión","Deportivo","Club","Real"];
+const ESTILOS=["solido","franjas","bandas"];
+const PIELES=[0x8d5524,0xc68642,0xe0ac69,0x6b3e1f,0xf1c27d];
+// Formación 4-4-2 [rol, x, z] (z normalizado: negativo = campo propio)
+const FORM=[["GK",0,-47],["DEF",-16,-31],["DEF",-5.5,-35],["DEF",5.5,-35],["DEF",16,-31],
+ ["MID",-17,-12],["MID",-6,-14],["MID",6,-14],["MID",17,-12],["FWD",-5,-2],["FWD",5,-2]];
+
+/* ================= UTILIDADES ================= */
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const hex=()=>'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0');
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const poisson=l=>{let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;};
+
+/* ================= GUARDADO ================= */
+let S=JSON.parse(localStorage.getItem('fhv1')||'null')||{club:null,div:0,temp:1,titulos:0,t:null};
+const guardar=()=>localStorage.setItem('fhv1',JSON.stringify(S));
+
+function kitCSS(k){
+  if(k.estilo==='franjas') return `repeating-linear-gradient(90deg,${k.c1} 0 18px,${k.c2} 18px 36px)`;
+  if(k.estilo==='bandas') return `repeating-linear-gradient(0deg,${k.c1} 0 18px,${k.c2} 18px 36px)`;
+  return k.c1;
+}
+function ir(id){ document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id===id)); }
+
+/* ================= MENÚS ================= */
+function renderMenu(){
+  $('temp').textContent=S.temp;
+  if(S.club){
+    $('menuInfo').innerHTML=`<div class="camisa" style="width:50px;height:50px;margin:0 auto 8px;background:${kitCSS(S.club)}"></div><b>${S.club.n}</b><br>${DIVS[S.div]}<br>Títulos: ${S.titulos}`;
+    $('btnContinuar').style.display='';
+  } else {
+    $('menuInfo').innerHTML='Aún no tienes club. ¡Crea el tuyo y empieza en la 5ª División!';
+    $('btnContinuar').style.display='none';
+  }
+  ir('menu');
+}
+function kitActual(){ return {c1:$('c1').value,c2:$('c2').value,estilo:$('estilo').value}; }
+function prev(){ $('prev').style.background=kitCSS(kitActual()); }
+['input','change'].forEach(ev=>['c1','c2','estilo'].forEach(id=>$(id).addEventListener(ev,prev)));
+
+$('btnCrear').onclick=()=>{ prev(); ir('crear'); };
+$('btnAtras').onclick=renderMenu;
+$('btnMenu').onclick=renderMenu;
+$('btnContinuar').onclick=()=>renderTorneo();
+$('btnGuardar').onclick=()=>{
+  const n=$('nombre').value.trim()||'Mi Club';
+  S={club:{n,...kitActual(),f:44},div:0,temp:1,titulos:0,t:null};
+  guardar(); renderTorneo();
+};
+$('btnReset').onclick=()=>{
+  if(confirm('¿Borrar la partida?')){
+    localStorage.removeItem('fhv1');
+    S={club:null,div:0,temp:1,titulos:0,t:null};
+    renderMenu();
+  }
+};
+
+/* ================= TORNEO ================= */
+const esYo=p=>!!(p.a.jugador||p.b.jugador);
+const ultima=()=>S.t.rondas[S.t.rondas.length-1];
+
+function crearTorneo(){
+  const d=S.div;
+  let rivales;
+  if(d===4){
+    rivales=shuffle(LIGA.map(x=>({...x,estilo:pick(ESTILOS)}))).slice(0,11);
+  } else {
+    rivales=shuffle(PUEBLOS).slice(0,15).map(town=>({
+      n:`${pick(PREF)} ${town}`,c1:hex(),c2:hex(),estilo:pick(ESTILOS),
+      f:Math.round(rnd(RANGOS[d][0],RANGOS[d][1]))
+    }));
+  }
+  const equipos=[{...S.club,jugador:true},...rivales];
+  let vivos,byes=[];
+  if(equipos.length===12){            // Liga Nacional: 4 pasan directo, 8 juegan repechaje
+    const orden=[...equipos].sort((a,b)=>b.f-a.f);
+    byes=orden.slice(0,4);
+    vivos=shuffle(orden.slice(4));
+  } else vivos=shuffle(equipos);      // 16 equipos: octavos
+  S.t={byes,rondas:[]};
+  S.t.rondas.push(armarRonda(vivos));
+  guardar();
+}
+function armarRonda(eq){
+  const nombres={16:'Octavos de final',8:'Cuartos de final',4:'Semifinales',2:'Final'};
+  const primera=S.t.rondas.length===0;
+  const nombre=(primera&&S.t.byes.length)?'Repechaje':nombres[eq.length];
+  const partidos=[];
+  for(let i=0;i<eq.length;i+=2) partidos.push({a:eq[i],b:eq[i+1],ga:null,gb:null,w:null,pen:false});
+  return {nombre,partidos};
+}
+function avanzarRonda(){
+  const R=ultima();
+  const ganadores=R.partidos.map(p=>p.w);
+  const eq=shuffle([...ganadores,...S.t.byes]);
+  S.t.byes=[];
+  S.t.rondas.push(armarRonda(eq));
+}
+function resolver(p){
+  if(p.ga>p.gb) p.w=p.a;
+  else if(p.gb>p.ga) p.w=p.b;
+  else { p.pen=true; p.w=Math.random()<p.a.f/(p.a.f+p.b.f)?p.a:p.b; }
+}
+function simularPartido(p){
+  const fa=p.a.f, fb=p.b.f;
+  p.ga=poisson(1.25*Math.pow(fa/fb,1.6));
+  p.gb=poisson(1.25*Math.pow(fb/fa,1.6));
+  resolver(p);
+}
+function renderTorneo(){
+  if(!S.t) crearTorneo();
+  const R=ultima();
+  $('tDiv').textContent=`${DIVS[S.div]} · Temporada ${S.temp}`;
+  $('tRonda').textContent=R.nombre;
+  let html=R.partidos.map(p=>`<div class="partido ${esYo(p)?'yo':''}">
+      <span>${p.a.n}</span>
+      <b>${p.ga??'-'} : ${p.gb??'-'}${p.pen?' (pen.)':''}</b>
+      <span>${p.b.n}</span></div>`).join('');
+  if(S.t.byes.length) html+=`<p style="font-size:13px;text-align:center">Pasan directo a cuartos: ${S.t.byes.map(t=>t.n).join(', ')}</p>`;
+  $('tLista').innerHTML=html;
+  const mio=R.partidos.find(p=>esYo(p));
+  $('btnJugar').style.display=(mio&&!mio.w)?'':'none';
+  $('btnJugar').onclick=()=>empezarPartido(mio);
+  ir('torneo');
+}
+function modal(t,txt,fn){
+  ir('torneo');
+  $('mTit').textContent=t; $('mTxt').textContent=txt;
+  $('modal').classList.add('activa');
+  $('mBtn').onclick=()=>{ $('modal').classList.remove('activa'); fn(); };
+}
+function terminarPartidoJugador(p,ga,gb){
+  p.ga=ga; p.gb=gb; resolver(p);
+  const R=ultima();
+  R.partidos.forEach(q=>{ if(!q.w && !esYo(q)) simularPartido(q); });
+  const yoGano=p.w.jugador;
+  const mio=p.a.jugador?ga:gb, rival=p.a.jugador?gb:ga;
+  S.club.f=+(S.club.f+(mio>rival?0.5:mio===rival?0.15:0)).toFixed(2);
+
+  if(!yoGano){
+    S.temp++; S.t=null; guardar();
+    return modal('Eliminado',`Caíste en ${R.nombre}. ¡Mejor suerte la próxima temporada!`,renderTorneo);
+  }
+  if(R.partidos.length===1){       // final
+    S.temp++; S.t=null;
+    if(S.div<4){
+      const anterior=DIVS[S.div];
+      S.div++;
+      S.club.f=Math.max(S.club.f,RANGOS[S.div][0]);
+      guardar();
+      return modal('¡ASCENSO!',`¡Campeón de ${anterior}! Ahora juegas en ${DIVS[S.div]}.`,renderTorneo);
+    }
+    S.titulos++; guardar();
+    return modal('¡CAMPEÓN!','¡Ganaste la Liga Nacional! Empieza una nueva temporada.',renderTorneo);
+  }
+  avanzarRonda(); guardar();
+  renderTorneo();
+}
+
+/* ================= MOTOR DE PARTIDO ================= */
+let M=null, renderer=null, scene=null, camera=null, balon=null, plantel=null, pitchTex=null;
+const input={sx:0,sy:0}, keys={};
+const camPos={x:0,z:-36}, look={x:0,z:0};
+
+function kitTex(tm){
+  const c=document.createElement('canvas'); c.width=128; c.height=128;
+  const x=c.getContext('2d');
+  x.fillStyle=tm.c1; x.fillRect(0,0,128,128);
+  x.fillStyle=tm.c2;
+  if(tm.estilo==='franjas') for(let i=0;i<128;i+=32) x.fillRect(i,0,16,128);
+  if(tm.estilo==='bandas') for(let i=0;i<128;i+=32) x.fillRect(0,i,128,16);
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function pitchTexture(){
+  const W=1024,H=1560,c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  for(let i=0;i<12;i++){ x.fillStyle=i%2?'#3d9a45':'#348f3c'; x.fillRect(0,i*H/12,W,H/12); }
+  const sx=W/68, sz=H/105, PX=m=>(m+34)*sx, PZ=m=>(m+52.5)*sz;
+  x.strokeStyle='#fff'; x.fillStyle='#fff'; x.lineWidth=5;
+  x.strokeRect(PX(-34),PZ(-52.5),68*sx,105*sz);
+  x.beginPath(); x.moveTo(PX(-34),PZ(0)); x.lineTo(PX(34),PZ(0)); x.stroke();
+  x.beginPath(); x.arc(PX(0),PZ(0),9.15*sx,0,Math.PI*2); x.stroke();
+  x.beginPath(); x.arc(PX(0),PZ(0),5,0,Math.PI*2); x.fill();
+  x.strokeRect(PX(-20.16),PZ(-52.5),40.32*sx,16.5*sz);
+  x.strokeRect(PX(-20.16),PZ(36),40.32*sx,16.5*sz);
+  x.strokeRect(PX(-9.16),PZ(-52.5),18.32*sx,5.5*sz);
+  x.strokeRect(PX(-9.16),PZ(47),18.32*sx,5.5*sz);
+  x.beginPath(); x.arc(PX(0),PZ(-41.5),5,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(PX(0),PZ(41.5),5,0,Math.PI*2); x.fill();
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+const PALETA=[0x1d4ed8,0xdc2626,0xffffff,0x15803d,0xfacc15,0x222222,0x7c3aed,0x0ea5e9];
+let matsGrada=null, geoBloque=null;
+function grada(x,z,rot,len){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot;
+  for(let r=0;r<5;r++) for(let s=-len/2;s<len/2;s+=4){
+    const m=new THREE.Mesh(geoBloque,pick(matsGrada));
+    m.position.set(s+2,0.55+r*1.1,r*2.4+3);
+    g.add(m);
+  }
+  scene.add(g);
+}
+function arco(z){
+  const m=new THREE.MeshStandardMaterial({color:0xffffff});
+  const dir=z>0?1:-1;
+  for(const x of [-3.66,3.66]){
+    const p=new THREE.Mesh(new THREE.BoxGeometry(0.12,2.44,0.12),m);
+    p.position.set(x,1.22,z); scene.add(p);
+  }
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(7.44,0.12,0.12),m);
+  bar.position.set(0,2.44,z); scene.add(bar);
+  const red=new THREE.Mesh(new THREE.BoxGeometry(7.32,2.44,2),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,wireframe:true}));
+  red.position.set(0,1.22,z+dir*1); scene.add(red);
+}
+function initThree(){
+  if(renderer) return;
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;
+  renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  $('juego').prepend(renderer.domElement);
+
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x9cc9ea);
+  scene.fog=new THREE.Fog(0x9cc9ea,140,280);
+  camera=new THREE.PerspectiveCamera(50,1,0.5,400);
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3a5a2a,1.2));
+  const sol=new THREE.DirectionalLight(0xffffff,1.6);
+  sol.position.set(-30,80,40); sol.castShadow=true;
+  Object.assign(sol.shadow.camera,{left:-70,right:70,top:90,bottom:-90,far:300});
+  sol.shadow.camera.updateProjectionMatrix();
+  sol.shadow.mapSize.set(1024,1024);
+  scene.add(sol);
+
+  pitchTex=pitchTexture();
+  const campo=new THREE.Mesh(new THREE.PlaneGeometry(68,105),
+    new THREE.MeshStandardMaterial({map:pitchTex,roughness:.9}));
+  campo.rotation.x=-Math.PI/2; campo.receiveShadow=true; scene.add(campo);
+  const suelo=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x14532d}));
+  suelo.rotation.x=-Math.PI/2; suelo.position.y=-0.05; scene.add(suelo);
+
+  matsGrada=PALETA.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  geoBloque=new THREE.BoxGeometry(3.8,1.1,2.4);
+  grada(-38,0,-Math.PI/2,110);
+  grada(38,0,Math.PI/2,110);
+  grada(0,57,0,80);
+  grada(0,-57,Math.PI,80);
+
+  for(const [x,z] of [[-45,-60],[45,-60],[-45,60],[45,60]]){
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.6,30,8),new THREE.MeshStandardMaterial({color:0xcccccc}));
+    pole.position.set(x,15,z); scene.add(pole);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(6,3,1),new THREE.MeshStandardMaterial({color:0xffffee,emissive:0xffffcc,emissiveIntensity:.6}));
+    head.position.set(x,31,z); scene.add(head);
+  }
+  arco(52.5); arco(-52.5);
+
+  balon=new THREE.Mesh(new THREE.SphereGeometry(0.12,16,12),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4}));
+  balon.castShadow=true; scene.add(balon);
+
+  window.addEventListener('resize',resize);
+  resize();
+}
+function resize(){
+  if(!renderer) return;
+  const el=$('juego');
+  const w=el.clientWidth||innerWidth, h=el.clientHeight||innerHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+
+function crearMatch(teams,p){
+  const M={p,teams,score:[0,0],t:0,half:1,pause:2.5,running:true,bannerT:0,
+    ball:{x:0,z:0,vx:0,vz:0},owner:null,ctrl:null,lastTeam:0,cargando:0,moving:false,players:[],kit:[]};
+  teams.forEach((tm,side)=>{
+    M.kit[side]={
+      shirt:new THREE.MeshStandardMaterial({map:kitTex(tm),roughness:.7}),
+      short:new THREE.MeshStandardMaterial({color:tm.c2,roughness:.7})
+    };
+  });
+  for(let side=0;side<2;side++){
+    const tm=teams[side], skill=clamp(tm.f/84,0.55,1.05), dS=side===0?1:-1;
+    FORM.forEach(([role,x,z],i)=>{
+      M.players.push({team:side,role,num:i,hx:x,hz0:z,x:x,z:z*dS,fx:0,fz:dS,cool:0,dec:Math.random(),hold:0,
+        sk:skill,sp:(0.92+Math.random()*0.16)*(0.85+0.15*skill),piel:pick(PIELES),mesh:null});
+    });
+  }
+  return M;
+}
+function crearJugador(p,kit){
+  const g=new THREE.Group();
+  const piel=new THREE.MeshStandardMaterial({color:p.piel,roughness:.8});
+  const pelo=new THREE.MeshStandardMaterial({color:0x1a1a1a});
+  const add=(geo,mat,x,y,z,rz=0)=>{
+    const m=new THR
